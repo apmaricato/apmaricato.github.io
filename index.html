@@ -1,0 +1,1556 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Engenharia de Busca no PubMed — Apresentação Interativa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #070d19;
+      --bg-card: rgba(15, 23, 42, 0.72);
+      --bg-card-hover: rgba(30, 41, 59, 0.85);
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.4);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --cyan: #38bdf8;
+      --teal: #14b8a6;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --violet: #a78bfa;
+      --blue: #3b82f6;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-dark);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: clamp(16px, 1.18vw, 22px);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Animated Ambient Background */
+    .bg-ambient {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(56, 189, 248, 0.12), transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(20, 184, 166, 0.11), transparent 45%),
+        radial-gradient(circle at 50% 50%, rgba(139, 92, 246, 0.06), transparent 55%),
+        linear-gradient(180deg, #070d19 0%, #0b1325 100%);
+    }
+
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(ellipse at center, black 40%, transparent 85%);
+    }
+
+    /* Slide Container */
+    .deck {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 28px 44px 76px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(24px) scale(0.985);
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                  visibility 0.45s;
+      overflow-y: auto;
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0) scale(1);
+    }
+
+    .slide-inner {
+      width: 100%;
+      max-width: 1580px;
+      margin: 0 auto;
+    }
+
+    /* Staggered Entrance Animations */
+    .slide.active .anim {
+      animation: fadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .anim { opacity: 0; transform: translateY(18px); }
+    .d1 { animation-delay: 0.06s; }
+    .d2 { animation-delay: 0.14s; }
+    .d3 { animation-delay: 0.22s; }
+    .d4 { animation-delay: 0.30s; }
+    .d5 { animation-delay: 0.38s; }
+    .d6 { animation-delay: 0.46s; }
+
+    @keyframes fadeUp {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.35); }
+      50% { box-shadow: 0 0 24px 4px rgba(56, 189, 248, 0.25); }
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    /* Typography */
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .eyebrow.emerald { color: var(--emerald); background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.28); }
+    .eyebrow.violet { color: var(--violet); background: rgba(167, 139, 250, 0.12); border-color: rgba(167, 139, 250, 0.3); }
+    .eyebrow.amber { color: var(--amber); background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.3); }
+
+    h1 {
+      font-size: clamp(2.8rem, 5vw, 4.4rem);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      margin-bottom: 18px;
+    }
+
+    h2 {
+      font-size: clamp(2rem, 3.2vw, 2.9rem);
+      font-weight: 800;
+      line-height: 1.14;
+      letter-spacing: -0.025em;
+      margin-bottom: 12px;
+    }
+
+    .subtitle {
+      font-size: clamp(1.08rem, 1.45vw, 1.32rem);
+      color: var(--text-muted);
+      line-height: 1.5;
+      max-width: 980px;
+    }
+
+    .gradient-text {
+      background: linear-gradient(135deg, #38bdf8 0%, #2dd4bf 55%, #a78bfa 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .mono { font-family: var(--font-mono); }
+
+    /* Cards & Glassmorphism */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px 24px;
+      backdrop-filter: blur(14px);
+      transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+    }
+    .card:hover {
+      border-color: rgba(148, 163, 184, 0.32);
+      background: var(--bg-card-hover);
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+
+    /* Cover Terminal Box */
+    .code-banner {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 12px;
+      padding: 12px 20px;
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      color: #e2e8f0;
+      margin-bottom: 28px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+    .code-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 10px var(--emerald); }
+    .kw-op { color: var(--amber); font-weight: 700; }
+    .kw-mesh { color: var(--cyan); font-weight: 700; }
+    .kw-filter { color: var(--violet); }
+
+    /* Cover Database Logos */
+    .db-logos {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+      margin-top: 34px;
+    }
+    .db-logo-card {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 20px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .db-logo-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(56, 189, 248, 0.45);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
+    }
+    .db-logo-sub {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+      display: block;
+      margin-top: 1px;
+    }
+
+    /* VS Layout */
+    .vs-wrap {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+      margin-top: 26px;
+    }
+    .vs-badge {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--cyan), var(--violet));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1rem;
+      color: #070d19;
+      box-shadow: 0 0 30px rgba(56, 189, 248, 0.45);
+      z-index: 3;
+    }
+
+    .list-clean { list-style: none; display: flex; flex-direction: column; gap: 11px; margin-top: 14px; }
+    .list-clean li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.98rem;
+      line-height: 1.45;
+      color: #cbd5e1;
+    }
+    .icon-bad { color: var(--rose); font-weight: 800; flex-shrink: 0; }
+    .icon-good { color: var(--emerald); font-weight: 800; flex-shrink: 0; }
+
+    /* Lifecycle Steps */
+    .steps-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+      margin-top: 28px;
+      position: relative;
+    }
+    .step-card {
+      position: relative;
+      padding: 24px 20px;
+      border-radius: 18px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      transition: transform 0.28s ease, border-color 0.28s ease;
+    }
+    .step-card:hover { transform: translateY(-6px); border-color: var(--cyan); }
+    .step-num {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.15rem;
+      margin-bottom: 14px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    /* Interactive PICO */
+    .pico-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 18px 0 18px;
+    }
+    .tab-btn {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .tab-btn:hover { color: var(--text-main); border-color: var(--cyan); }
+    .tab-btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--cyan);
+      color: #fff;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.22);
+    }
+
+    .pico-card {
+      border-radius: 16px;
+      padding: 18px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+    .pico-card.flash { animation: picoFlash 0.45s ease; }
+    @keyframes picoFlash {
+      0% { transform: scale(0.97); border-color: var(--cyan); }
+      50% { transform: scale(1.02); border-color: var(--teal); }
+      100% { transform: scale(1); }
+    }
+    .pico-letter {
+      width: 40px; height: 40px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.35rem; font-weight: 800;
+    }
+    .pico-en { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); font-weight: 700; }
+    .pico-pt { font-size: 1.05rem; font-weight: 700; color: #fff; }
+    .pico-val {
+      margin-top: 6px;
+      padding-top: 10px;
+      border-top: 1px dashed rgba(148, 163, 184, 0.2);
+      font-size: 0.9rem;
+      color: #e2e8f0;
+      line-height: 1.45;
+    }
+    .pico-question-box {
+      margin-top: 16px;
+      padding: 16px 20px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(20, 184, 166, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* Interactive Boolean Venn */
+    .bool-layout {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 24px;
+      margin-top: 22px;
+      align-items: center;
+    }
+    .venn-stage {
+      background: rgba(10, 18, 34, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .venn-controls { display: flex; gap: 10px; width: 100%; justify-content: center; }
+    .bool-btn {
+      flex: 1;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text-muted);
+      font-weight: 800;
+      font-family: var(--font-mono);
+      font-size: 0.98rem;
+      cursor: pointer;
+      transition: all 0.22s ease;
+    }
+    .bool-btn:hover { color: #fff; border-color: rgba(255,255,255,0.3); }
+    .bool-btn.active-or { background: rgba(16, 185, 129, 0.18); border-color: var(--emerald); color: var(--emerald); box-shadow: 0 0 18px rgba(16, 185, 129, 0.2); }
+    .bool-btn.active-and { background: rgba(56, 189, 248, 0.18); border-color: var(--cyan); color: var(--cyan); box-shadow: 0 0 18px rgba(56, 189, 248, 0.2); }
+    .bool-btn.active-not { background: rgba(244, 63, 94, 0.18); border-color: var(--rose); color: var(--rose); box-shadow: 0 0 18px rgba(244, 63, 94, 0.2); }
+
+    .result-meter {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.85);
+      border-radius: 12px;
+      padding: 12px 16px;
+      border: 1px solid var(--border);
+    }
+    .meter-bar-bg { height: 8px; border-radius: 99px; background: rgba(148, 163, 184, 0.16); overflow: hidden; margin-top: 8px; }
+    .meter-bar-fill { height: 100%; border-radius: 99px; transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1), background 0.35s ease; }
+
+    /* Interactive Anatomy String */
+    .string-display {
+      background: rgba(10, 18, 34, 0.95);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 16px;
+      padding: 24px 28px;
+      font-family: var(--font-mono);
+      font-size: clamp(1rem, 1.55vw, 1.32rem);
+      line-height: 1.8;
+      text-align: center;
+      margin: 22px 0;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+    }
+    .tok {
+      display: inline-block;
+      padding: 2px 5px;
+      border-radius: 6px;
+      transition: all 0.25s ease;
+    }
+    .tok.hl-paren { background: rgba(56, 189, 248, 0.28); color: #38bdf8; box-shadow: 0 0 14px rgba(56, 189, 248, 0.45); transform: scale(1.08); }
+    .tok.hl-op { background: rgba(245, 158, 11, 0.28); color: #fbbf24; box-shadow: 0 0 14px rgba(245, 158, 11, 0.45); transform: scale(1.08); }
+    .tok.hl-quote { background: rgba(16, 185, 129, 0.28); color: #34d399; box-shadow: 0 0 14px rgba(16, 185, 129, 0.45); transform: scale(1.06); }
+
+    .anatomy-card { cursor: pointer; }
+    .anatomy-card.active-rule { border-color: var(--cyan); background: rgba(56, 189, 248, 0.1); transform: translateY(-4px); }
+
+    /* Tags & Chips */
+    .chip-wrap { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .chip {
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: #bae6fd;
+    }
+    .chip.emerald { background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.3); color: #a7f3d0; }
+    .chip.violet { background: rgba(167, 139, 250, 0.12); border-color: rgba(167, 139, 250, 0.3); color: #ddd6fe; }
+    .chip.amber { background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.3); color: #fde68a; }
+
+    /* Consensus Meter */
+    .consensus-bar {
+      display: flex;
+      height: 18px;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 14px 0 10px;
+      background: rgba(148, 163, 184, 0.15);
+    }
+    .cb-yes { background: linear-gradient(90deg, #10b981, #34d399); width: 0%; transition: width 1s cubic-bezier(0.22, 1, 0.36, 1) 0.3s; }
+    .cb-pos { background: linear-gradient(90deg, #f59e0b, #fbbf24); width: 0%; transition: width 1s cubic-bezier(0.22, 1, 0.36, 1) 0.45s; }
+    .cb-no  { background: linear-gradient(90deg, #f43f5e, #fb7185); width: 0%; transition: width 1s cubic-bezier(0.22, 1, 0.36, 1) 0.6s; }
+    .slide.active .cb-yes { width: 78%; }
+    .slide.active .cb-pos { width: 16%; }
+    .slide.active .cb-no  { width: 6%; }
+
+    /* Table */
+    .matrix-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0 10px;
+      margin-top: 20px;
+    }
+    .matrix-table th {
+      text-align: left;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--cyan);
+      padding: 0 18px 6px;
+    }
+    .matrix-table td {
+      background: var(--bg-card);
+      padding: 18px;
+      font-size: 0.95rem;
+      line-height: 1.45;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .matrix-table td:first-child { border-left: 1px solid var(--border); border-radius: 14px 0 0 14px; font-weight: 600; color: #fff; }
+    .matrix-table td:last-child { border-right: 1px solid var(--border); border-radius: 0 14px 14px 0; color: var(--text-muted); }
+
+    /* Bottom Controls */
+    .controls {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 64px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      background: rgba(7, 13, 25, 0.82);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+    }
+
+    .progress-track {
+      position: fixed;
+      bottom: 64px;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: rgba(148, 163, 184, 0.12);
+      z-index: 21;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--cyan), var(--teal), var(--violet));
+      transition: width 0.35s ease;
+      width: 0%;
+    }
+
+    .nav-group { display: flex; align-items: center; gap: 10px; }
+    .nav-btn {
+      background: rgba(30, 41, 59, 0.8);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-family: var(--font-sans);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+    .nav-btn:hover:not(:disabled) { border-color: var(--cyan); background: rgba(56, 189, 248, 0.14); }
+    .nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .slide-counter {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      min-width: 72px;
+      text-align: center;
+    }
+
+    /* Overview Modal */
+    .overview-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(7, 13, 25, 0.94);
+      backdrop-filter: blur(18px);
+      padding: 36px 48px;
+      display: none;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+    .overview-modal.open { display: flex; }
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 16px;
+      margin-top: 22px;
+    }
+    .ov-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .ov-item:hover, .ov-item.current { border-color: var(--cyan); background: rgba(56, 189, 248, 0.12); transform: translateY(-2px); }
+    .ov-num { font-family: var(--font-mono); font-size: 0.78rem; color: var(--cyan); font-weight: 700; }
+    .ov-title { font-size: 0.95rem; font-weight: 700; margin-top: 4px; color: #fff; }
+
+    @media (max-width: 960px) {
+      .slide { padding: 28px 24px 84px; }
+      .grid-2, .grid-3, .grid-4, .vs-wrap, .steps-row, .bool-layout { grid-template-columns: 1fr; }
+      .vs-badge { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-ambient"></div>
+  <div class="bg-grid"></div>
+
+  <main class="deck" id="deck">
+
+    <!-- SLIDE 1: CAPA -->
+    <section class="slide active" data-title="Capa — O Código da Pesquisa Avançada">
+      <div class="slide-inner">
+        <div class="code-banner anim d1">
+          <span class="code-dot"></span>
+          <span><span class="kw-mesh">pubmed[MESH]</span> <span class="kw-op">AND</span> (research <span class="kw-op">OR</span> study) <span class="kw-filter">FILTERS: REVIEW; 1 YEAR</span></span>
+        </div>
+        <h1 class="anim d2">O Código da <span class="gradient-text">Pesquisa Avançada</span></h1>
+        <p class="subtitle anim d3" style="font-size: 1.3rem; color: #cbd5e1; margin-bottom: 28px;">
+          Engenharia e Sintaxe para Buscas de Excelência no PubMed — do PICO e Operadores Booleanos à Inteligência Artificial na Ciência.
+        </p>
+        <div class="chip-wrap anim d4">
+          <span class="chip">Engenharia de Busca Biomédica</span>
+          <span class="chip emerald">NLM / PubMed &amp; MeSH</span>
+          <span class="chip violet">Consensus &amp; NotebookLM</span>
+          <span class="chip amber">Prática Baseada em Evidências</span>
+        </div>
+        <div class="db-logos anim d5">
+          <!-- PubMed -->
+          <div class="db-logo-card">
+            <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+              <rect width="36" height="36" rx="9" fill="#1d4ed8" fill-opacity="0.22" stroke="#38bdf8" stroke-width="1.5"/>
+              <path d="M9 11h7c2.5 0 4 1.5 4 4v11c0-1.5-1.5-2.5-3.5-2.5H9V11z" stroke="#38bdf8" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="M27 11h-7c-2.5 0-4 1.5-4 4v11c0-1.5 1.5-2.5 3.5-2.5H27V11z" stroke="#bae6fd" stroke-width="1.8" stroke-linejoin="round"/>
+            </svg>
+            <div>
+              <strong style="font-size: 1.05rem; color: #f8fafc; letter-spacing: -0.01em;">Pub<span style="color:#38bdf8;">Med</span></strong>
+              <span class="db-logo-sub">NLM / NIH • MEDLINE</span>
+            </div>
+          </div>
+
+          <!-- BVS -->
+          <div class="db-logo-card">
+            <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+              <rect width="36" height="36" rx="9" fill="#0d9488" fill-opacity="0.22" stroke="#2dd4bf" stroke-width="1.5"/>
+              <circle cx="18" cy="18" r="9" stroke="#2dd4bf" stroke-width="1.8"/>
+              <ellipse cx="18" cy="18" rx="4.2" ry="9" stroke="#99f6e4" stroke-width="1.4"/>
+              <path d="M9.5 18h17" stroke="#2dd4bf" stroke-width="1.4"/>
+            </svg>
+            <div>
+              <strong style="font-size: 1.05rem; color: #f8fafc;">BVS</strong>
+              <span class="db-logo-sub">BIREME / OPAS • LILACS</span>
+            </div>
+          </div>
+
+          <!-- Embase -->
+          <div class="db-logo-card">
+            <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+              <rect width="36" height="36" rx="9" fill="#ea580c" fill-opacity="0.22" stroke="#fb923c" stroke-width="1.5"/>
+              <circle cx="18" cy="18" r="7.5" stroke="#fb923c" stroke-width="1.8"/>
+              <circle cx="18" cy="18" r="2.8" fill="#fdba74"/>
+              <path d="M18 7.5v3M18 25.5v3M7.5 18h3M25.5 18h3" stroke="#fb923c" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+            <div>
+              <strong style="font-size: 1.05rem; color: #f8fafc;">Embase</strong>
+              <span class="db-logo-sub">Elsevier • Emtree</span>
+            </div>
+          </div>
+
+          <!-- Cochrane Library -->
+          <div class="db-logo-card">
+            <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+              <rect width="36" height="36" rx="9" fill="#7c3aed" fill-opacity="0.22" stroke="#a78bfa" stroke-width="1.5"/>
+              <path d="M18 9v18" stroke="#c4b5fd" stroke-width="1.5" stroke-dasharray="2 2"/>
+              <path d="M11 14h9M13 18h11M12 22h8" stroke="#a78bfa" stroke-width="2" stroke-linecap="round"/>
+              <rect x="14.5" y="12.5" width="3" height="3" fill="#ddd6fe"/>
+              <rect x="17" y="16.5" width="3" height="3" fill="#ddd6fe"/>
+              <rect x="14" y="20.5" width="3" height="3" fill="#ddd6fe"/>
+            </svg>
+            <div>
+              <strong style="font-size: 1.05rem; color: #f8fafc;">Cochrane</strong>
+              <span class="db-logo-sub">Systematic Reviews</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: BUSCA AMADORA VS ENGENHARIA -->
+    <section class="slide" data-title="Busca Amadora vs. Engenharia de Busca">
+      <div class="slide-inner">
+        <span class="eyebrow anim d1">Fundamentos</span>
+        <h2 class="anim d2">Busca Amadora vs. <span class="gradient-text">Engenharia de Busca</span></h2>
+        <p class="subtitle anim d3">Este guia traduz as documentações técnicas da NLM em um fluxo de trabalho acionável e reprodutível.</p>
+
+        <div class="vs-wrap anim d4">
+          <div class="card" style="border-color: rgba(244, 63, 94, 0.35);">
+            <h3 style="color: var(--rose); font-size: 1.25rem; display: flex; align-items: center; gap: 10px;">
+              <span>✗</span> Busca Amadora
+            </h3>
+            <ul class="list-clean">
+              <li><span class="icon-bad">✗</span> Apenas palavras-chave aleatórias</li>
+              <li><span class="icon-bad">✗</span> Alto volume de falsos positivos</li>
+              <li><span class="icon-bad">✗</span> Falta de reprodutibilidade científica</li>
+              <li><span class="icon-bad">✗</span> Omissão de evidências críticas</li>
+              <li><span class="icon-bad">✗</span> Resultados com excesso de ruído</li>
+            </ul>
+          </div>
+
+          <div class="vs-badge">VS</div>
+
+          <div class="card" style="border-color: rgba(16, 185, 129, 0.4);">
+            <h3 style="color: var(--emerald); font-size: 1.25rem; display: flex; align-items: center; gap: 10px;">
+              <span>✓</span> Engenharia de Busca
+            </h3>
+            <ul class="list-clean">
+              <li><span class="icon-good">✓</span> Vocabulário controlado (MeSH)</li>
+              <li><span class="icon-good">✓</span> Operadores lógicos precisos</li>
+              <li><span class="icon-good">✓</span> Sintaxe exata e estruturada</li>
+              <li><span class="icon-good">✓</span> Equilíbrio entre especificidade e abrangência</li>
+              <li><span class="icon-good">✓</span> Resultados auditáveis e reprodutíveis</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: CICLO DE VIDA -->
+    <section class="slide" data-title="Ciclo de Vida de uma String de Busca">
+      <div class="slide-inner">
+        <span class="eyebrow anim d1">Workflow</span>
+        <h2 class="anim d2">O Ciclo de Vida de uma <span class="gradient-text">String de Busca</span></h2>
+        <p class="subtitle anim d3">A montagem de uma string no PubMed não é um ato de adivinhação — é um ciclo estruturado onde a pergunta humana é traduzida para a linguagem da máquina.</p>
+
+        <div class="steps-row">
+          <div class="step-card anim d2">
+            <div class="step-num">1</div>
+            <h3 style="font-size: 1.12rem; margin-bottom: 8px;">Definição</h3>
+            <p style="font-size: 0.92rem; color: var(--text-muted); line-height: 1.5;">Estruturar a pergunta clínica com clareza utilizando o framework <strong>PICO</strong>.</p>
+          </div>
+          <div class="step-card anim d3">
+            <div class="step-num" style="color: var(--teal); background: rgba(20,184,166,0.14); border-color: rgba(20,184,166,0.35);">2</div>
+            <h3 style="font-size: 1.12rem; margin-bottom: 8px;">Vocabulário</h3>
+            <p style="font-size: 0.92rem; color: var(--text-muted); line-height: 1.5;">Identificar descritores controlados no banco <strong>MeSH</strong> e seus sinônimos (Entry Terms).</p>
+          </div>
+          <div class="step-card anim d4">
+            <div class="step-num" style="color: var(--amber); background: rgba(245,158,11,0.14); border-color: rgba(245,158,11,0.35);">3</div>
+            <h3 style="font-size: 1.12rem; margin-bottom: 8px;">Refino</h3>
+            <p style="font-size: 0.92rem; color: var(--text-muted); line-height: 1.5;">Combinar blocos lógicos com <strong>Operadores Booleanos</strong> (OR, AND, NOT) e parênteses.</p>
+          </div>
+          <div class="step-card anim d5">
+            <div class="step-num" style="color: var(--violet); background: rgba(167,139,250,0.14); border-color: rgba(167,139,250,0.35);">4</div>
+            <h3 style="font-size: 1.12rem; margin-bottom: 8px;">Filtros</h3>
+            <p style="font-size: 0.92rem; color: var(--text-muted); line-height: 1.5;">Limitar o escopo com filtros de <strong>tipo de estudo, data, idioma</strong> e Clinical Queries.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: PICO INTERATIVO (EN / PT + ENFERMAGEM) -->
+    <section class="slide" data-title="Estrutura PICO (EN/PT) — Exemplos em Enfermagem">
+      <div class="slide-inner">
+        <span class="eyebrow emerald anim d1">A Fundação Lógica • Interativo</span>
+        <h2 class="anim d2">Estrutura <span class="gradient-text">PICO</span> — Inglês, Português &amp; Enfermagem</h2>
+        <p class="subtitle anim d2" style="font-size: 0.98rem;">Selecione um cenário clínico da <strong>Enfermagem</strong> abaixo para ver o PICO em ação:</p>
+
+        <div class="pico-tabs anim d3" id="picoTabs">
+          <button class="tab-btn active" data-pico="0">1. Lesão por Pressão em UTI</button>
+          <button class="tab-btn" data-pico="1">2. Curativo em Úlcera Venosa</button>
+          <button class="tab-btn" data-pico="2">3. Banho com Clorexidina (IRAS)</button>
+        </div>
+
+        <div class="grid-4 anim d4">
+          <div class="pico-card" id="pico-p">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div class="pico-letter" style="background: rgba(56,189,248,0.18); color: var(--cyan);">P</div>
+              <div>
+                <div class="pico-en">Patient / Problem</div>
+                <div class="pico-pt">Paciente / Problema</div>
+              </div>
+            </div>
+            <div class="pico-val" id="pico-p-val"></div>
+          </div>
+
+          <div class="pico-card" id="pico-i">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div class="pico-letter" style="background: rgba(16,185,129,0.18); color: var(--emerald);">I</div>
+              <div>
+                <div class="pico-en">Intervention</div>
+                <div class="pico-pt">Intervenção</div>
+              </div>
+            </div>
+            <div class="pico-val" id="pico-i-val"></div>
+          </div>
+
+          <div class="pico-card" id="pico-c">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div class="pico-letter" style="background: rgba(245,158,11,0.18); color: var(--amber);">C</div>
+              <div>
+                <div class="pico-en">Comparison</div>
+                <div class="pico-pt">Comparação</div>
+              </div>
+            </div>
+            <div class="pico-val" id="pico-c-val"></div>
+          </div>
+
+          <div class="pico-card" id="pico-o">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div class="pico-letter" style="background: rgba(167,139,250,0.18); color: var(--violet);">O</div>
+              <div>
+                <div class="pico-en">Outcome</div>
+                <div class="pico-pt">Desfecho</div>
+              </div>
+            </div>
+            <div class="pico-val" id="pico-o-val"></div>
+          </div>
+        </div>
+
+        <div class="pico-question-box anim d5">
+          <div style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--teal); font-weight: 700;">Pergunta Clínica Estruturada</div>
+          <div id="pico-question" style="font-size: 1rem; color: #fff; font-weight: 600;"></div>
+          <div id="pico-string" class="mono" style="font-size: 0.84rem; color: var(--cyan); margin-top: 4px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: MESH DATABASE -->
+    <section class="slide" data-title="O Padrão Ouro da Indexação: MeSH Database">
+      <div class="slide-inner">
+        <span class="eyebrow anim d1">Vocabulário Controlado</span>
+        <h2 class="anim d2">O Padrão Ouro da Indexação: <span class="gradient-text">MeSH Database</span></h2>
+        <p class="subtitle anim d3">Por que buscar apenas por palavras livres limita sua revisão — e como os descritores MeSH resolvem o problema dos sinônimos.</p>
+
+        <div class="vs-wrap anim d4">
+          <div class="card" style="border-color: rgba(244, 63, 94, 0.32);">
+            <h3 style="color: var(--rose); font-size: 1.18rem;">Busca por Palavra-Chave Livre</h3>
+            <p style="font-size: 0.92rem; color: var(--text-muted); margin-top: 8px; line-height: 1.5;">
+              Pesquisa livre no título e resumo. Recupera artigos <strong>apenas se a palavra exata</strong> escrita por você aparecer no texto.
+            </p>
+            <ul class="list-clean">
+              <li><span class="icon-bad">•</span> Alto volume de falsos positivos</li>
+              <li><span class="icon-bad">•</span> Perde sinônimos e variações terminológicas</li>
+              <li><span class="icon-bad">•</span> Baixa reprodutibilidade entre pesquisadores</li>
+            </ul>
+          </div>
+
+          <div class="vs-badge">VS</div>
+
+          <div class="card" style="border-color: rgba(56, 189, 248, 0.4);">
+            <h3 style="color: var(--cyan); font-size: 1.18rem;">Busca por MeSH (Medical Subject Headings)</h3>
+            <p style="font-size: 0.92rem; color: var(--text-muted); margin-top: 8px; line-height: 1.5;">
+              A NLM lê, categoriza e etiqueta o artigo com o tema central — <strong>independente dos sinônimos</strong> usados pelo autor.
+            </p>
+            <ul class="list-clean">
+              <li><span class="icon-good">✓</span> Especificidade e abrangência garantidas</li>
+              <li><span class="icon-good">✓</span> Termos controlados internacionalmente</li>
+              <li><span class="icon-good">✓</span> Não depende da forma de escrita do autor</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: OPERADORES BOOLEANOS COM DIAGRAMAS DE VENN INTERATIVOS -->
+    <section class="slide" data-title="Operadores Booleanos — Diagramas de Venn">
+      <div class="slide-inner">
+        <span class="eyebrow amber anim d1">A Matemática da Busca • Interativo</span>
+        <h2 class="anim d2">Operadores Booleanos: <span class="gradient-text">Teoria dos Conjuntos</span></h2>
+        <p class="subtitle anim d2" style="font-size: 0.98rem;">Clique em <strong>OR</strong>, <strong>AND</strong> ou <strong>NOT</strong> para visualizar como cada operador transforma o conjunto de artigos recuperados.</p>
+
+        <div class="bool-layout anim d3">
+          <div class="venn-stage">
+            <div class="venn-controls">
+              <button class="bool-btn active-or" id="btn-or" data-op="OR">OR (Amplia)</button>
+              <button class="bool-btn" id="btn-and" data-op="AND">AND (Restringe)</button>
+              <button class="bool-btn" id="btn-not" data-op="NOT">NOT (Exclui)</button>
+            </div>
+
+            <!-- Interactive SVG Venn Diagram -->
+            <svg id="vennSvg" viewBox="0 0 460 230" width="100%" style="max-width: 560px; height: auto;">
+              <defs>
+                <clipPath id="clipA"><circle cx="175" cy="115" r="82" /></clipPath>
+                <clipPath id="clipB"><circle cx="285" cy="115" r="82" /></clipPath>
+                <mask id="maskNot">
+                  <rect width="460" height="230" fill="white" />
+                  <circle cx="285" cy="115" r="82" fill="black" />
+                </mask>
+              </defs>
+
+              <!-- Base Outlines -->
+              <circle cx="175" cy="115" r="82" fill="rgba(148,163,184,0.06)" stroke="rgba(148,163,184,0.35)" stroke-width="2" />
+              <circle cx="285" cy="115" r="82" fill="rgba(148,163,184,0.06)" stroke="rgba(148,163,184,0.35)" stroke-width="2" />
+
+              <!-- OR Highlight (Both circles) -->
+              <g id="venn-or" style="transition: opacity 0.35s ease; opacity: 1;">
+                <circle cx="175" cy="115" r="82" fill="rgba(16, 185, 129, 0.38)" stroke="#10b981" stroke-width="2.5" />
+                <circle cx="285" cy="115" r="82" fill="rgba(16, 185, 129, 0.38)" stroke="#10b981" stroke-width="2.5" />
+              </g>
+
+              <!-- AND Highlight (Intersection) -->
+              <g id="venn-and" style="transition: opacity 0.35s ease; opacity: 0;">
+                <circle cx="285" cy="115" r="82" clip-path="url(#clipA)" fill="rgba(56, 189, 248, 0.62)" />
+                <circle cx="175" cy="115" r="82" fill="none" stroke="rgba(56,189,248,0.55)" stroke-width="2" stroke-dasharray="5 4" />
+                <circle cx="285" cy="115" r="82" fill="none" stroke="rgba(56,189,248,0.55)" stroke-width="2" stroke-dasharray="5 4" />
+              </g>
+
+              <!-- NOT Highlight (A minus B) -->
+              <g id="venn-not" style="transition: opacity 0.35s ease; opacity: 0;">
+                <circle cx="175" cy="115" r="82" mask="url(#maskNot)" fill="rgba(244, 63, 94, 0.48)" />
+                <circle cx="175" cy="115" r="82" fill="none" stroke="#f43f5e" stroke-width="2.5" />
+                <circle cx="285" cy="115" r="82" fill="rgba(15,23,42,0.55)" stroke="rgba(244,63,94,0.4)" stroke-width="2" stroke-dasharray="5 4" />
+              </g>
+
+              <!-- Labels -->
+              <text id="venn-label-a" x="135" y="112" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">Diabetes</text>
+              <text id="venn-label-a2" x="135" y="129" text-anchor="middle" fill="#cbd5e1" font-size="11">Mellitus</text>
+              <text id="venn-label-b" x="325" y="112" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">Diabete</text>
+              <text id="venn-label-b2" x="325" y="129" text-anchor="middle" fill="#cbd5e1" font-size="11">(Sinônimo)</text>
+              <text id="venn-center" x="230" y="119" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="800">A ∪ B</text>
+            </svg>
+
+            <div class="result-meter">
+              <div style="display:flex; justify-content:space-between; font-size:0.86rem;">
+                <span style="color:var(--text-muted);">Volume estimado de resultados</span>
+                <strong id="bool-count" class="mono" style="color:var(--emerald);">~148.200 artigos (Máxima Abrangência)</strong>
+              </div>
+              <div class="meter-bar-bg">
+                <div id="bool-bar" class="meter-bar-fill" style="width: 92%; background: var(--emerald);"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" id="bool-info-card" style="border-color: rgba(16, 185, 129, 0.4);">
+            <span id="bool-badge" class="eyebrow emerald" style="margin-bottom: 12px;">UNIÃO • AMPLIA</span>
+            <h3 id="bool-title" style="font-size: 1.45rem; margin-bottom: 10px;">Operador OR</h3>
+            <p id="bool-desc" style="color: #cbd5e1; line-height: 1.6; font-size: 0.98rem;">
+              Busca artigos que contenham <strong>pelo menos um</strong> dos termos. É o mecanismo essencial para agrupar sinônimos, siglas e variações ortográficas, expandindo a rede de busca.
+            </p>
+            <div style="margin-top: 18px; padding: 14px 16px; border-radius: 12px; background: rgba(7,13,25,0.8); border: 1px solid var(--border);">
+              <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px;">Exemplo de Sintaxe</div>
+              <div id="bool-example" class="mono" style="font-size: 1rem; color: var(--emerald); font-weight: 700;">Diabetes Mellitus OR Diabete</div>
+            </div>
+            <p id="bool-tip" style="margin-top: 14px; font-size: 0.86rem; color: var(--text-muted); line-height: 1.5;">
+              💡 Use <strong>OR</strong> dentro de cada bloco do PICO (ex: sinônimos do Paciente ou da Intervenção).
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: ANATOMIA DE UMA STRING ESTRUTURADA -->
+    <section class="slide" data-title="Anatomia de uma String de Busca Estruturada">
+      <div class="slide-inner">
+        <span class="eyebrow anim d1">Sintaxe na Prática • Interativo</span>
+        <h2 class="anim d2">Anatomia de uma <span class="gradient-text">String Estruturada</span></h2>
+        <p class="subtitle anim d2" style="font-size: 0.98rem;">Exemplo Clínico: <em>Tratamento de hipertensão em idosos</em>. Passe o mouse ou clique nos cartões abaixo para destacar cada regra na string:</p>
+
+        <div class="string-display anim d3" id="anatomyString">
+          <span class="tok" data-rule="paren">(</span>
+          <span class="tok">Hypertension</span>
+          <span class="tok" data-rule="op">OR</span>
+          <span class="tok" data-rule="quote">"High Blood Pressure"</span>
+          <span class="tok" data-rule="paren">)</span>
+          <span class="tok" data-rule="op">AND</span>
+          <span class="tok" data-rule="paren">(</span>
+          <span class="tok">Therapy</span>
+          <span class="tok" data-rule="op">OR</span>
+          <span class="tok">Treatment</span>
+          <span class="tok" data-rule="paren">)</span>
+          <span class="tok" data-rule="op">AND</span>
+          <span class="tok" data-rule="quote">"Aged"</span>
+        </div>
+
+        <div class="grid-3 anim d4">
+          <div class="card anatomy-card" data-target="paren">
+            <h3 style="color: var(--cyan); font-size: 1.1rem; margin-bottom: 8px;">( ) Aninhamento</h3>
+            <p style="font-size: 0.92rem; color: var(--text-muted); line-height: 1.55;">
+              Parênteses definem a ordem matemática de execução. O PubMed resolve o que está dentro primeiro, criando blocos lógicos independentes.
+            </p>
+          </div>
+          <div class="card anatomy-card" data-target="op">
+            <h3 style="color: var(--amber); font-size: 1.1rem; margin-bottom: 8px;">AND / OR Maiúsculas</h3>
+            <p style="font-size: 0.92rem; color: var(--text-muted); line-height: 1.55;">
+              Operadores booleanos <strong>SEMPRE em maiúsculas</strong>. Caso contrário, o sistema os interpreta como palavras comuns do texto.
+            </p>
+          </div>
+          <div class="card anatomy-card" data-target="quote">
+            <h3 style="color: var(--emerald); font-size: 1.1rem; margin-bottom: 8px;">" " Busca Exata (Aspas)</h3>
+            <p style="font-size: 0.92rem; color: var(--text-muted); line-height: 1.55;">
+              Aspas forçam o PubMed a buscar o termo composto exatamente na ordem escrita, evitando a quebra das palavras.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: REGRAS DE PROCESSAMENTO NLM -->
+    <section class="slide" data-title="Regras de Processamento do Sistema (NLM)">
+      <div class="slide-inner">
+        <span class="eyebrow anim d1">Motor do PubMed</span>
+        <h2 class="anim d2">Regras de Processamento <span class="gradient-text">(NLM)</span></h2>
+        <p class="subtitle anim d3">Entender como o algoritmo lê sua string evita erros silenciosos que comprometem a busca.</p>
+
+        <div class="grid-3 anim d4" style="margin-top: 24px;">
+          <div class="card">
+            <div class="step-num">1</div>
+            <h3 style="font-size: 1.1rem; margin-bottom: 8px;">Ordem de Precedência</h3>
+            <p style="font-size: 0.92rem; color: var(--text-muted); line-height: 1.55;">
+              O PubMed lê e processa as strings rigorosamente <strong>da esquerda para a direita →</strong>. Se os parênteses forem omitidos, a lógica dos operadores será corrompida.
+            </p>
+          </div>
+
+          <div class="card">
+            <div class="step-num" style="color: var(--teal); background: rgba(20,184,166,0.14); border-color: rgba(20,184,166,0.35);">2</div>
+            <h3 style="font-size: 1.1rem; margin-bottom: 8px;">Mapeamento Automático (ATM)</h3>
+            <p style="font-size: 0.92rem; color: var(--text-muted); line-height: 1.55;">
+              Quando você insere uma palavra sem aspas ou tags específicas, o PubMed tenta automaticamente traduzi-la para um termo <strong>MeSH</strong> correspondente.
+            </p>
+          </div>
+
+          <div class="card">
+            <div class="step-num" style="color: var(--amber); background: rgba(245,158,11,0.14); border-color: rgba(245,158,11,0.35);">3</div>
+            <h3 style="font-size: 1.1rem; margin-bottom: 8px;">Sintaxe Categórica</h3>
+            <p style="font-size: 0.92rem; color: var(--text-muted); line-height: 1.55;">
+              Segundo os guias da USP, não deixe margem para interpretações automáticas. Operadores em maiúsculas garantem controle absoluto.
+            </p>
+            <div style="margin-top: 14px; display: flex; gap: 12px; font-family: var(--font-mono); font-weight: 700;">
+              <span style="padding: 6px 12px; border-radius: 8px; background: rgba(244,63,94,0.15); color: var(--rose);">and ✗</span>
+              <span style="padding: 6px 12px; border-radius: 8px; background: rgba(16,185,129,0.15); color: var(--emerald);">AND ✓</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 9: SINTONIA FINA E CLINICAL QUERIES -->
+    <section class="slide" data-title="Sintonia Fina e Direcionamento Clínico">
+      <div class="slide-inner">
+        <span class="eyebrow emerald anim d1">Refinamento Paramétrico</span>
+        <h2 class="anim d2">Sintonia Fina e <span class="gradient-text">Direcionamento Clínico</span></h2>
+        <p class="subtitle anim d3">Após a execução da string, use filtros validados para cortar o ruído periférico e focar na melhor evidência.</p>
+
+        <div class="grid-2 anim d4" style="margin-top: 24px;">
+          <div class="card">
+            <h3 style="font-size: 1.2rem; color: var(--cyan); margin-bottom: 10px;">⚙ Painel de Filtros (Sidebar)</h3>
+            <p style="font-size: 0.94rem; color: var(--text-muted); line-height: 1.55;">
+              Refinamento rápido diretamente na barra lateral do PubMed para adequar os resultados ao critério de elegibilidade:
+            </p>
+            <div class="chip-wrap" style="margin-top: 16px;">
+              <span class="chip">Tipo de Estudo (ECR, Revisão Sistemática)</span>
+              <span class="chip">Intervalo de Datas</span>
+              <span class="chip">Idioma</span>
+              <span class="chip">Tipo de Artigo</span>
+              <span class="chip">Sexo / Faixa Etária</span>
+            </div>
+          </div>
+
+          <div class="card" style="border-color: rgba(16, 185, 129, 0.35);">
+            <h3 style="font-size: 1.2rem; color: var(--emerald); margin-bottom: 10px;">✚ Clinical Queries</h3>
+            <p style="font-size: 0.94rem; color: var(--text-muted); line-height: 1.55;">
+              Interface especializada para a prática baseada em evidências. Filtra automaticamente a literatura através de metodologias rigorosas:
+            </p>
+            <div class="chip-wrap" style="margin-top: 16px;">
+              <span class="chip emerald">Terapia</span>
+              <span class="chip emerald">Diagnóstico</span>
+              <span class="chip emerald">Prognóstico</span>
+              <span class="chip emerald">Etiologia</span>
+              <span class="chip emerald">Prevenção</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 10: AUTOMAÇÃO E MY NCBI -->
+    <section class="slide" data-title="Automação e Construção Avançada">
+      <div class="slide-inner">
+        <span class="eyebrow anim d1">Produtividade Científica</span>
+        <h2 class="anim d2">Automação e <span class="gradient-text">Construção Avançada</span></h2>
+        <p class="subtitle anim d3">A pesquisa não termina no primeiro clique — transforme buscas pontuais em monitoramento contínuo.</p>
+
+        <div class="grid-2 anim d4" style="margin-top: 24px;">
+          <div class="card">
+            <h3 style="font-size: 1.18rem; color: var(--cyan); margin-bottom: 10px;">🔧 Advanced Search Builder</h3>
+            <p style="font-size: 0.93rem; color: var(--text-muted); line-height: 1.55;">
+              Em vez de digitar strings complexas na barra principal, isole cada variável em seu campo específico e combine pelo histórico:
+            </p>
+            <div class="chip-wrap" style="margin-top: 16px;">
+              <span class="chip mono">Title/Abstract</span>
+              <span class="chip mono">Author</span>
+              <span class="chip mono">Journal</span>
+              <span class="chip mono">MeSH Terms</span>
+              <span class="chip mono">Publication Date</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="font-size: 1.18rem; color: var(--violet); margin-bottom: 10px;">☁ Ecossistema My NCBI</h3>
+            <ul class="list-clean">
+              <li><span class="icon-good">✓</span> Salve estratégias de busca complexas para reprodutibilidade futura</li>
+              <li><span class="icon-good">✓</span> Configure alertas automatizados por e-mail para novos artigos indexados</li>
+              <li><span class="icon-good">✓</span> Gerencie coleções e bibliografias centralizadas</li>
+              <li><span class="icon-good">✓</span> Acesse histórico completo de todas as buscas realizadas</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 11 (NOVO): CONSENSUS -->
+    <section class="slide" data-title="Consensus — Busca Científica com IA">
+      <div class="slide-inner">
+        <span class="eyebrow violet anim d1">Nova Geração de Busca • IA Científica</span>
+        <h2 class="anim d2"><span class="gradient-text">Consensus</span>: Evidência Científica em Segundos</h2>
+        <p class="subtitle anim d3">Motor de busca acadêmico alimentado por IA (<span class="mono" style="color: var(--cyan);">consensus.app</span>) que analisa mais de 200 milhões de artigos revisados por pares para responder perguntas clínicas diretamente.</p>
+
+        <div class="grid-2 anim d4" style="margin-top: 22px; align-items: stretch;">
+          <div class="card" style="border-color: rgba(167, 139, 250, 0.35);">
+            <h3 style="font-size: 1.15rem; color: var(--violet); margin-bottom: 12px;">Como funciona na prática</h3>
+            <ul class="list-clean">
+              <li><span class="icon-good">✦</span> <strong>Busca em linguagem natural:</strong> faça perguntas diretas (ex: <em>"Does chlorhexidine bathing reduce CLABSI in ICU?"</em>) sem precisar de sintaxe booleana inicial.</li>
+              <li><span class="icon-good">✦</span> <strong>Consensus Meter:</strong> quantifica automaticamente o grau de concordância entre os estudos encontrados.</li>
+              <li><span class="icon-good">✦</span> <strong>Filtros de qualidade:</strong> filtre por ECR, Revisão Sistemática, Meta-análise, quartil do periódico (Q1) e tamanho da amostra.</li>
+              <li><span class="icon-good">✦</span> <strong>Quando usar:</strong> excelente para <em>exploração inicial</em> e resposta rápida à beira-leito — <strong>complementa</strong> (não substitui) a busca sistemática no PubMed.</li>
+            </ul>
+          </div>
+
+          <div class="card" style="display:flex; flex-direction:column; justify-content:center;">
+            <div style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--cyan); font-weight: 700;">Simulação • Consensus Meter</div>
+            <p style="font-size: 1.02rem; font-weight: 700; color: #fff; margin-top: 8px;">
+              "O banho diário com clorexidina 2% reduz infecção de corrente sanguínea em UTI?"
+            </p>
+
+            <div class="consensus-bar">
+              <div class="cb-yes"></div>
+              <div class="cb-pos"></div>
+              <div class="cb-no"></div>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:0.84rem; font-weight:700;">
+              <span style="color:var(--emerald);">Sim: 78%</span>
+              <span style="color:var(--amber);">Possivelmente: 16%</span>
+              <span style="color:var(--rose);">Não: 6%</span>
+            </div>
+
+            <div style="margin-top: 18px; padding: 14px; border-radius: 12px; background: rgba(7,13,25,0.75); border: 1px solid var(--border); font-size: 0.88rem; color: #cbd5e1; line-height: 1.5;">
+              <strong style="color: #fff;">Síntese Pro:</strong> A maioria dos ensaios clínicos e meta-análises indica redução significativa de IRAS/IPCS associada a cateter venoso central em adultos críticos, com alta consistência metodológica.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 12 (NOVO): IA NA ESTRATÉGIA DE BUSCA E NOTEBOOKLM -->
+    <section class="slide" data-title="IA na Estratégia de Busca e NotebookLM">
+      <div class="slide-inner">
+        <span class="eyebrow emerald anim d1">Fluxo Potencializado por IA</span>
+        <h2 class="anim d2">IA na Construção da Busca &amp; <span class="gradient-text">Síntese com NotebookLM</span></h2>
+        <p class="subtitle anim d3">Combine LLMs para acelerar a engenharia de busca com o <strong>Google NotebookLM</strong> para ler, cruzar e sintetizar artigos com rastreabilidade total.</p>
+
+        <div class="grid-2 anim d4" style="margin-top: 22px;">
+          <div class="card" style="border-color: rgba(56, 189, 248, 0.35);">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+              <h3 style="font-size: 1.15rem; color: var(--cyan);">1. Construção da Estratégia (LLMs)</h3>
+              <span class="chip" style="font-size:0.75rem;">Gemini / ChatGPT / Claude</span>
+            </div>
+            <ul class="list-clean">
+              <li><span class="icon-good">→</span> <strong>De PICO para termos:</strong> peça à IA para listar sinônimos em inglês, termos livres e possíveis descritores MeSH.</li>
+              <li><span class="icon-good">→</span> <strong>Montagem de blocos:</strong> gere rascunhos de strings com parênteses, aspas e operadores booleanos prontos para teste.</li>
+              <li><span class="icon-good">→</span> <strong>Adaptação entre bases:</strong> converta a sintaxe do PubMed para Embase, CINAHL ou LILACS/DeCS.</li>
+            </ul>
+            <div style="margin-top: 14px; padding: 10px 14px; border-radius: 10px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.3); font-size: 0.84rem; color: #fde68a;">
+              ⚠ <strong>Regra de Ouro:</strong> Sempre valide os termos MeSH sugeridos diretamente no <em>MeSH Database</em> para evitar termos inexistentes.
+            </div>
+          </div>
+
+          <div class="card" style="border-color: rgba(16, 185, 129, 0.4);">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+              <h3 style="font-size: 1.15rem; color: var(--emerald);">2. Seleção &amp; Resumo (NotebookLM)</h3>
+              <span class="chip emerald" style="font-size:0.75rem;">Grounded AI</span>
+            </div>
+            <ul class="list-clean">
+              <li><span class="icon-good">✓</span> <strong>Upload dos PDFs:</strong> carregue até dezenas de artigos selecionados em um único caderno temático.</li>
+              <li><span class="icon-good">✓</span> <strong>Zero alucinação de fontes:</strong> cada resposta traz citações clicáveis apontando o trecho exato do artigo.</li>
+              <li><span class="icon-good">✓</span> <strong>Matriz de extração:</strong> peça tabelas comparando <em>Autor, Ano, Amostra, Intervenção e Desfecho</em> entre todos os PDFs.</li>
+              <li><span class="icon-good">✓</span> <strong>Audio Overview &amp; Guias:</strong> gere resumos estruturados, FAQs e podcasts de estudo para revisar evidências.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 13: MATRIZ DE RECOMENDAÇÃO -->
+    <section class="slide" data-title="Matriz de Recomendação — Onde Aprofundar">
+      <div class="slide-inner">
+        <span class="eyebrow anim d1">Recursos Oficiais</span>
+        <h2 class="anim d2">Matriz de Recomendação: <span class="gradient-text">Onde Aprofundar</span></h2>
+        <p class="subtitle anim d3">Escolha o recurso ideal de acordo com o seu objetivo imediato na pesquisa em saúde.</p>
+
+        <table class="matrix-table anim d4">
+          <thead>
+            <tr>
+              <th>Qual é o seu objetivo imediato?</th>
+              <th>Recurso Recomendado</th>
+              <th>Formato Principal</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Dominar a infraestrutura e atualizações nativas do sistema</td>
+              <td style="color: var(--cyan); font-weight: 700;">NLM: PubMed User Guide &amp; Quick Tours</td>
+              <td>Documentação oficial em inglês, webinars e vídeos interativos</td>
+            </tr>
+            <tr>
+              <td>Aprender do zero com didática adaptada ao contexto brasileiro</td>
+              <td style="color: var(--emerald); font-weight: 700;">USP: Guia de Bolso PubMed</td>
+              <td>Manuais práticos da biblioteca ABCD focados em PICO e Booleanos</td>
+            </tr>
+            <tr>
+              <td>Integrar o PubMed à pesquisa de saúde pública regional</td>
+              <td style="color: var(--violet); font-weight: 700;">BIREME / OPAS: Portal BVS</td>
+              <td>Cursos modulares de acesso à informação científica e DeCS</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SLIDE 14: DICA DE OURO — COCHRANE -->
+    <section class="slide" data-title="A Dica de Ouro — Padrão Cochrane">
+      <div class="slide-inner" style="text-align: center;">
+        <span class="eyebrow amber anim d1">Padrão Ouro</span>
+        <h2 class="anim d2" style="font-size: clamp(2rem, 3.4vw, 3rem);">A Dica de Ouro: <span class="gradient-text">Revisão Sistemática</span></h2>
+        <p class="subtitle anim d3" style="margin: 14px auto 28px;">
+          Se a sua pesquisa exige reprodutibilidade inquestionável e rigor absoluto — como na condução de uma <strong>Revisão Sistemática</strong> — o fluxo normal não é suficiente.
+        </p>
+
+        <div class="card anim d4" style="max-width: 820px; margin: 0 auto; border-color: rgba(245, 158, 11, 0.45); background: rgba(15, 23, 42, 0.85); text-align: left;">
+          <div style="font-size: 1.25rem; font-weight: 800; color: var(--amber); margin-bottom: 10px;">
+            📚 O Manual da Cochrane (Cochrane Handbook)
+          </div>
+          <p style="font-size: 1.02rem; color: #e2e8f0; line-height: 1.65;">
+            A referência global em revisões sistemáticas em saúde. Consulte suas diretrizes para construir strings de busca hipercomplexas, replicáveis e validadas por pares em qualquer lugar do mundo.
+          </p>
+          <p style="margin-top: 16px; font-size: 1.08rem; font-weight: 700; color: var(--cyan);">
+            "A busca perfeita é, acima de tudo, ciência transparente."
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Progress Bar -->
+  <div class="progress-track">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <footer class="controls">
+    <div class="nav-group">
+      <button class="nav-btn" id="overviewBtn" title="Mapa de slides (O)">☰ Slides</button>
+      <button class="nav-btn" id="fullscreenBtn" title="Tela cheia (F)">⛶ Tela Cheia</button>
+    </div>
+
+    <div class="nav-group">
+      <button class="nav-btn" id="prevBtn">← Anterior</button>
+      <span class="slide-counter" id="slideCounter">01 / 14</span>
+      <button class="nav-btn" id="nextBtn">Próximo →</button>
+    </div>
+  </footer>
+
+  <!-- Slide Overview Modal -->
+  <div class="overview-modal" id="overviewModal">
+    <div style="display:flex; justify-content:space-between; align-items:center; max-width:1200px; width:100%; margin:0 auto;">
+      <h2 style="margin:0;">Mapa da Apresentação</h2>
+      <button class="nav-btn" id="closeOverview">✕ Fechar (Esc)</button>
+    </div>
+    <div class="overview-grid" id="overviewGrid" style="max-width:1200px; width:100%; margin:22px auto 0;"></div>
+  </div>
+
+  <script>
+    // --- SLIDE NAVIGATION ---
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const total = slides.length;
+    let current = 0;
+
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const counter = document.getElementById('slideCounter');
+    const progressFill = document.getElementById('progressFill');
+    const overviewModal = document.getElementById('overviewModal');
+    const overviewGrid = document.getElementById('overviewGrid');
+
+    function goTo(index) {
+      if (index < 0 || index >= total) return;
+      slides[current].classList.remove('active');
+      current = index;
+      slides[current].classList.add('active');
+      slides[current].scrollTop = 0;
+
+      counter.textContent = `${String(current + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
+      progressFill.style.width = `${((current + 1) / total) * 100}%`;
+      prevBtn.disabled = current === 0;
+      nextBtn.disabled = current === total - 1;
+      updateOverviewActive();
+    }
+
+    prevBtn.addEventListener('click', () => goTo(current - 1));
+    nextBtn.addEventListener('click', () => goTo(current + 1));
+
+    document.addEventListener('keydown', (e) => {
+      if (overviewModal.classList.contains('open')) {
+        if (e.key === 'Escape' || e.key.toLowerCase() === 'o') toggleOverview(false);
+        return;
+      }
+      if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+        if (document.activeElement.tagName !== 'BUTTON') { e.preventDefault(); goTo(current + 1); }
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault(); goTo(current - 1);
+      } else if (e.key === 'Home') {
+        goTo(0);
+      } else if (e.key === 'End') {
+        goTo(total - 1);
+      } else if (e.key.toLowerCase() === 'o') {
+        toggleOverview(true);
+      } else if (e.key.toLowerCase() === 'f') {
+        toggleFullscreen();
+      }
+    });
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    }
+    document.getElementById('fullscreenBtn').addEventListener('click', toggleFullscreen);
+
+    // Overview Grid
+    function buildOverview() {
+      overviewGrid.innerHTML = slides.map((s, i) => `
+        <div class="ov-item ${i === current ? 'current' : ''}" data-idx="${i}">
+          <div class="ov-num">SLIDE ${String(i + 1).padStart(2, '0')}</div>
+          <div class="ov-title">${s.dataset.title || 'Slide ' + (i + 1)}</div>
+        </div>
+      `).join('');
+      overviewGrid.querySelectorAll('.ov-item').forEach(el => {
+        el.addEventListener('click', () => {
+          goTo(Number(el.dataset.idx));
+          toggleOverview(false);
+        });
+      });
+    }
+    function updateOverviewActive() {
+      overviewGrid.querySelectorAll('.ov-item').forEach((el, i) => {
+        el.classList.toggle('current', i === current);
+      });
+    }
+    function toggleOverview(open) {
+      overviewModal.classList.toggle('open', open);
+    }
+    document.getElementById('overviewBtn').addEventListener('click', () => toggleOverview(true));
+    document.getElementById('closeOverview').addEventListener('click', () => toggleOverview(false));
+
+    buildOverview();
+    goTo(0);
+
+    // --- INTERACTIVE PICO (NURSING EXAMPLES) ---
+    const picoData = [
+      {
+        p: 'Pacientes adultos críticos internados em Unidade de Terapia Intensiva (UTI)',
+        i: 'Cobertura profilática de espuma de silicone multicamadas em região sacral',
+        c: 'Cuidados padrão de prevenção (mudança de decúbito e hidratação isolada)',
+        o: 'Redução da incidência de Lesão por Pressão (LPP) adquirida em UTI',
+        q: 'Em pacientes adultos internados em UTI, o uso de cobertura profilática de espuma de silicone reduz a incidência de lesão por pressão sacral em comparação aos cuidados padrão?',
+        s: '("Intensive Care Units"[MeSH] OR "Critical Care") AND ("Silicone Foam" OR "Prophylactic Dressing") AND ("Pressure Ulcer"[MeSH] OR "Pressure Injury")'
+      },
+      {
+        p: 'Pacientes adultos com úlcera venosa crônica em membros inferiores',
+        i: 'Curativo com prata (antimicrobiano tópico) associado à terapia compressiva',
+        c: 'Curativo de hidrocoloide ou cobertura não aderente sem prata',
+        o: 'Taxa de cicatrização completa em 12 semanas e controle de infecção local',
+        q: 'Em adultos com úlcera venosa crônica, o curativo com prata acelera a cicatrização completa em comparação ao curativo de hidrocoloide?',
+        s: '("Varicose Ulcer"[MeSH] OR "Venous Leg Ulcer") AND ("Silver"[MeSH] OR "Silver Dressing") AND ("Hydrocolloid" OR "Wound Healing"[MeSH])'
+      },
+      {
+        p: 'Pacientes adultos internados em UTI com cateter venoso central (CVC)',
+        i: 'Banho diário no leito com solução de clorexidina degermante a 2%',
+        c: 'Banho diário no leito com água e sabonete neutro convencional',
+        o: 'Redução da taxa de Infecção Primária de Corrente Sanguínea (IPCS / CLABSI)',
+        q: 'Em pacientes críticos com cateter venoso central, o banho diário com clorexidina 2% reduz a incidência de IPCS comparado ao banho com sabonete neutro?',
+        s: '("Intensive Care Units"[MeSH]) AND ("Chlorhexidine"[MeSH] AND "Baths"[MeSH]) AND ("Catheter-Related Infections"[MeSH] OR "CLABSI")'
+      }
+    ];
+
+    function renderPico(idx) {
+      const item = picoData[idx];
+      document.getElementById('pico-p-val').textContent = item.p;
+      document.getElementById('pico-i-val').textContent = item.i;
+      document.getElementById('pico-c-val').textContent = item.c;
+      document.getElementById('pico-o-val').textContent = item.o;
+      document.getElementById('pico-question').textContent = item.q;
+      document.getElementById('pico-string').textContent = 'String sugerida: ' + item.s;
+
+      ['pico-p', 'pico-i', 'pico-c', 'pico-o'].forEach(id => {
+        const el = document.getElementById(id);
+        el.classList.remove('flash');
+        void el.offsetWidth;
+        el.classList.add('flash');
+      });
+    }
+
+    document.querySelectorAll('#picoTabs .tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#picoTabs .tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderPico(Number(btn.dataset.pico));
+      });
+    });
+    renderPico(0);
+
+    // --- INTERACTIVE BOOLEAN VENN ---
+    const boolConfig = {
+      OR: {
+        badge: 'UNIÃO • AMPLIA',
+        badgeClass: 'eyebrow emerald',
+        title: 'Operador OR',
+        desc: 'Busca artigos que contenham <strong>pelo menos um</strong> dos termos. É o mecanismo essencial para agrupar sinônimos, siglas e variações ortográficas, expandindo a rede de busca.',
+        example: 'Diabetes Mellitus OR Diabete',
+        tip: '💡 Use <strong>OR</strong> dentro de cada bloco do PICO (ex: sinônimos do Paciente ou da Intervenção).',
+        count: '~148.200 artigos (Máxima Abrangência)',
+        width: '92%',
+        color: '#10b981',
+        border: 'rgba(16, 185, 129, 0.45)',
+        labelA: 'Diabetes', labelA2: 'Mellitus',
+        labelB: 'Diabete', labelB2: '(Sinônimo)',
+        center: 'A ∪ B'
+      },
+      AND: {
+        badge: 'INTERSEÇÃO • RESTRINGE',
+        badgeClass: 'eyebrow',
+        title: 'Operador AND',
+        desc: 'Exige que <strong>todos os termos</strong> existam no mesmo artigo. É o motor principal para cruzar temas distintos (ex: População + Intervenção) e restringir resultados.',
+        example: 'Diabetes Mellitus AND Insulin',
+        tip: '💡 Use <strong>AND</strong> para conectar os diferentes blocos do seu PICO.',
+        count: '~12.450 artigos (Alta Especificidade)',
+        width: '28%',
+        color: '#38bdf8',
+        border: 'rgba(56, 189, 248, 0.45)',
+        labelA: 'Diabetes', labelA2: 'Mellitus',
+        labelB: 'Insulin', labelB2: '(Terapia)',
+        center: 'A ∩ B'
+      },
+      NOT: {
+        badge: 'EXCLUSÃO • REMOVE',
+        badgeClass: 'eyebrow',
+        title: 'Operador NOT',
+        desc: 'Remove resultados que contenham o termo indesejado. <strong>A NLM alerta:</strong> use com extrema cautela, pois pode excluir artigos relevantes que apenas mencionam o termo no resumo.',
+        example: 'Diabetes NOT "Type 1"',
+        tip: '⚠ Evite usar NOT precocemente; prefira refinar com termos MeSH específicos.',
+        count: '~84.100 artigos (Conjunto A sem B)',
+        width: '58%',
+        color: '#f43f5e',
+        border: 'rgba(244, 63, 94, 0.45)',
+        labelA: 'Diabetes', labelA2: '(Geral)',
+        labelB: 'Type 1', labelB2: '(Excluído)',
+        center: 'A − B'
+      }
+    };
+
+    function setBool(op) {
+      const cfg = boolConfig[op];
+      document.getElementById('venn-or').style.opacity = op === 'OR' ? '1' : '0';
+      document.getElementById('venn-and').style.opacity = op === 'AND' ? '1' : '0';
+      document.getElementById('venn-not').style.opacity = op === 'NOT' ? '1' : '0';
+
+      document.getElementById('venn-label-a').textContent = cfg.labelA;
+      document.getElementById('venn-label-a2').textContent = cfg.labelA2;
+      document.getElementById('venn-label-b').textContent = cfg.labelB;
+      document.getElementById('venn-label-b2').textContent = cfg.labelB2;
+      document.getElementById('venn-center').textContent = cfg.center;
+
+      const badge = document.getElementById('bool-badge');
+      badge.textContent = cfg.badge;
+      badge.className = cfg.badgeClass;
+      if (op === 'NOT') {
+        badge.style.color = '#f43f5e';
+        badge.style.background = 'rgba(244, 63, 94, 0.14)';
+        badge.style.borderColor = 'rgba(244, 63, 94, 0.35)';
+      } else {
+        badge.style.color = ''; badge.style.background = ''; badge.style.borderColor = '';
+      }
+
+      document.getElementById('bool-title').textContent = cfg.title;
+      document.getElementById('bool-desc').innerHTML = cfg.desc;
+      const ex = document.getElementById('bool-example');
+      ex.textContent = cfg.example;
+      ex.style.color = cfg.color;
+      document.getElementById('bool-tip').innerHTML = cfg.tip;
+
+      const cnt = document.getElementById('bool-count');
+      cnt.textContent = cfg.count;
+      cnt.style.color = cfg.color;
+      const bar = document.getElementById('bool-bar');
+      bar.style.width = cfg.width;
+      bar.style.background = cfg.color;
+
+      document.getElementById('bool-info-card').style.borderColor = cfg.border;
+
+      document.getElementById('btn-or').className = 'bool-btn' + (op === 'OR' ? ' active-or' : '');
+      document.getElementById('btn-and').className = 'bool-btn' + (op === 'AND' ? ' active-and' : '');
+      document.getElementById('btn-not').className = 'bool-btn' + (op === 'NOT' ? ' active-not' : '');
+    }
+
+    document.querySelectorAll('.bool-btn').forEach(btn => {
+      btn.addEventListener('click', () => setBool(btn.dataset.op));
+    });
+
+    // --- INTERACTIVE ANATOMY HIGHLIGHT ---
+    const anatomyCards = document.querySelectorAll('.anatomy-card');
+    const tokens = document.querySelectorAll('#anatomyString .tok');
+
+    function highlightRule(rule) {
+      tokens.forEach(t => {
+        t.classList.remove('hl-paren', 'hl-op', 'hl-quote');
+        if (rule && t.dataset.rule === rule) {
+          t.classList.add('hl-' + rule);
+        }
+      });
+      anatomyCards.forEach(c => {
+        c.classList.toggle('active-rule', c.dataset.target === rule);
+      });
+    }
+
+    anatomyCards.forEach(card => {
+      card.addEventListener('mouseenter', () => highlightRule(card.dataset.target));
+      card.addEventListener('click', () => highlightRule(card.dataset.target));
+      card.addEventListener('mouseleave', () => highlightRule(null));
+    });
+  </script>
+</body>
+</html>
