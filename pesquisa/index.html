@@ -235,13 +235,52 @@
       background: rgba(15, 23, 42, 0.85);
       border: 1px solid var(--border);
       backdrop-filter: blur(12px);
+      text-decoration: none;
+      color: inherit;
+      cursor: pointer;
       transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
     }
     .db-logo-card:hover {
       transform: translateY(-3px);
-      border-color: rgba(56, 189, 248, 0.45);
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
+      border-color: rgba(56, 189, 248, 0.55);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
     }
+    .ext-link {
+      color: var(--cyan);
+      text-decoration: none;
+      border-bottom: 1px dashed rgba(56, 189, 248, 0.5);
+      transition: color 0.2s ease, border-color 0.2s ease;
+    }
+    .ext-link:hover {
+      color: #7dd3fc;
+      border-bottom-color: #7dd3fc;
+    }
+    .link-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 12px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #e0f2fe;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      text-decoration: none;
+      transition: all 0.2s ease;
+    }
+    .link-pill:hover {
+      background: rgba(56, 189, 248, 0.26);
+      border-color: var(--cyan);
+      transform: translateY(-1px);
+    }
+    .link-pill.emerald { color: #d1fae5; background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.35); }
+    .link-pill.emerald:hover { background: rgba(16, 185, 129, 0.26); border-color: var(--emerald); }
+    .link-pill.violet { color: #ede9fe; background: rgba(167, 139, 250, 0.14); border-color: rgba(167, 139, 250, 0.35); }
+    .link-pill.violet:hover { background: rgba(167, 139, 250, 0.26); border-color: var(--violet); }
+    .link-pill.amber { color: #fef3c7; background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.35); }
+    .link-pill.amber:hover { background: rgba(245, 158, 11, 0.26); border-color: var(--amber); }
     .db-logo-sub {
       font-size: 0.7rem;
       color: var(--text-muted);
@@ -459,6 +498,7 @@
     .tok.hl-paren { background: rgba(56, 189, 248, 0.28); color: #38bdf8; box-shadow: 0 0 14px rgba(56, 189, 248, 0.45); transform: scale(1.08); }
     .tok.hl-op { background: rgba(245, 158, 11, 0.28); color: #fbbf24; box-shadow: 0 0 14px rgba(245, 158, 11, 0.45); transform: scale(1.08); }
     .tok.hl-quote { background: rgba(16, 185, 129, 0.28); color: #34d399; box-shadow: 0 0 14px rgba(16, 185, 129, 0.45); transform: scale(1.06); }
+    .tok.hl-trunc { background: rgba(167, 139, 250, 0.3); color: #c4b5fd; box-shadow: 0 0 14px rgba(167, 139, 250, 0.5); transform: scale(1.08); }
 
     .anatomy-card { cursor: pointer; }
     .anatomy-card.active-rule { border-color: var(--cyan); background: rgba(56, 189, 248, 0.1); transform: translateY(-4px); }
@@ -643,20 +683,20 @@
         </div>
         <div class="db-logos anim d5">
           <!-- PubMed -->
-          <div class="db-logo-card">
+          <a class="db-logo-card" href="https://pubmed.ncbi.nlm.nih.gov/" target="_blank" rel="noopener noreferrer">
             <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
               <rect width="36" height="36" rx="9" fill="#1d4ed8" fill-opacity="0.22" stroke="#38bdf8" stroke-width="1.5"/>
               <path d="M9 11h7c2.5 0 4 1.5 4 4v11c0-1.5-1.5-2.5-3.5-2.5H9V11z" stroke="#38bdf8" stroke-width="1.8" stroke-linejoin="round"/>
               <path d="M27 11h-7c-2.5 0-4 1.5-4 4v11c0-1.5 1.5-2.5 3.5-2.5H27V11z" stroke="#bae6fd" stroke-width="1.8" stroke-linejoin="round"/>
             </svg>
             <div>
-              <strong style="font-size: 1.05rem; color: #f8fafc; letter-spacing: -0.01em;">Pub<span style="color:#38bdf8;">Med</span></strong>
+              <strong style="font-size: 1.02rem; color: #f8fafc;">Pub<span style="color:#38bdf8;">Med</span></strong>
               <span class="db-logo-sub">NLM / NIH • MEDLINE</span>
             </div>
-          </div>
+          </a>
 
-          <!-- BVS -->
-          <div class="db-logo-card">
+          <!-- BVS / BDENF -->
+          <a class="db-logo-card" href="https://bvsalud.org/" target="_blank" rel="noopener noreferrer">
             <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
               <rect width="36" height="36" rx="9" fill="#0d9488" fill-opacity="0.22" stroke="#2dd4bf" stroke-width="1.5"/>
               <circle cx="18" cy="18" r="9" stroke="#2dd4bf" stroke-width="1.8"/>
@@ -664,13 +704,25 @@
               <path d="M9.5 18h17" stroke="#2dd4bf" stroke-width="1.4"/>
             </svg>
             <div>
-              <strong style="font-size: 1.05rem; color: #f8fafc;">BVS</strong>
-              <span class="db-logo-sub">BIREME / OPAS • LILACS</span>
+              <strong style="font-size: 1.02rem; color: #f8fafc;">BVS</strong>
+              <span class="db-logo-sub">LILACS • BDENF • BIREME</span>
             </div>
-          </div>
+          </a>
+
+          <!-- CINAHL -->
+          <a class="db-logo-card" href="https://www.ebsco.com/products/research-databases/cinahl-database" target="_blank" rel="noopener noreferrer">
+            <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+              <rect width="36" height="36" rx="9" fill="#059669" fill-opacity="0.22" stroke="#34d399" stroke-width="1.5"/>
+              <path d="M18 10v16M10 18h16" stroke="#34d399" stroke-width="2.4" stroke-linecap="round"/>
+            </svg>
+            <div>
+              <strong style="font-size: 1.02rem; color: #f8fafc;">CINAHL</strong>
+              <span class="db-logo-sub">Enfermagem • EBSCO</span>
+            </div>
+          </a>
 
           <!-- Embase -->
-          <div class="db-logo-card">
+          <a class="db-logo-card" href="https://www.embase.com/" target="_blank" rel="noopener noreferrer">
             <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
               <rect width="36" height="36" rx="9" fill="#ea580c" fill-opacity="0.22" stroke="#fb923c" stroke-width="1.5"/>
               <circle cx="18" cy="18" r="7.5" stroke="#fb923c" stroke-width="1.8"/>
@@ -678,13 +730,13 @@
               <path d="M18 7.5v3M18 25.5v3M7.5 18h3M25.5 18h3" stroke="#fb923c" stroke-width="1.6" stroke-linecap="round"/>
             </svg>
             <div>
-              <strong style="font-size: 1.05rem; color: #f8fafc;">Embase</strong>
+              <strong style="font-size: 1.02rem; color: #f8fafc;">Embase</strong>
               <span class="db-logo-sub">Elsevier • Emtree</span>
             </div>
-          </div>
+          </a>
 
           <!-- Cochrane Library -->
-          <div class="db-logo-card">
+          <a class="db-logo-card" href="https://www.cochranelibrary.com/" target="_blank" rel="noopener noreferrer">
             <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
               <rect width="36" height="36" rx="9" fill="#7c3aed" fill-opacity="0.22" stroke="#a78bfa" stroke-width="1.5"/>
               <path d="M18 9v18" stroke="#c4b5fd" stroke-width="1.5" stroke-dasharray="2 2"/>
@@ -694,10 +746,36 @@
               <rect x="14" y="20.5" width="3" height="3" fill="#ddd6fe"/>
             </svg>
             <div>
-              <strong style="font-size: 1.05rem; color: #f8fafc;">Cochrane</strong>
+              <strong style="font-size: 1.02rem; color: #f8fafc;">Cochrane</strong>
               <span class="db-logo-sub">Systematic Reviews</span>
             </div>
-          </div>
+          </a>
+
+          <!-- Portal CAPES -->
+          <a class="db-logo-card" href="https://www.periodicos.capes.gov.br/" target="_blank" rel="noopener noreferrer">
+            <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+              <rect width="36" height="36" rx="9" fill="#ca8a04" fill-opacity="0.22" stroke="#facc15" stroke-width="1.5"/>
+              <path d="M8 15l10-5 10 5-10 5-10-5z" stroke="#facc15" stroke-width="1.7" stroke-linejoin="round"/>
+              <path d="M12 17.5v5.5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5.5" stroke="#fef08a" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+            <div>
+              <strong style="font-size: 1.02rem; color: #f8fafc;">Portal CAPES</strong>
+              <span class="db-logo-sub">Acesso CAFe • Periódicos</span>
+            </div>
+          </a>
+
+          <!-- SciELO -->
+          <a class="db-logo-card" href="https://scielo.org/" target="_blank" rel="noopener noreferrer">
+            <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+              <rect width="36" height="36" rx="9" fill="#e11d48" fill-opacity="0.22" stroke="#fb7185" stroke-width="1.5"/>
+              <circle cx="18" cy="18" r="8" stroke="#fb7185" stroke-width="1.8"/>
+              <path d="M14 18h8M18 14v8" stroke="#fda4af" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+            <div>
+              <strong style="font-size: 1.02rem; color: #f8fafc;">SciELO</strong>
+              <span class="db-logo-sub">Acesso Aberto • LATAM</span>
+            </div>
+          </a>
         </div>
       </div>
     </section>
@@ -872,6 +950,10 @@
               <li><span class="icon-good">✓</span> Termos controlados internacionalmente</li>
               <li><span class="icon-good">✓</span> Não depende da forma de escrita do autor</li>
             </ul>
+            <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:6px;">
+              <a class="link-pill" href="https://www.ncbi.nlm.nih.gov/mesh/" target="_blank" rel="noopener noreferrer">↗ Abrir MeSH Database (NLM)</a>
+              <a class="link-pill emerald" href="https://decs.bvsalud.org/" target="_blank" rel="noopener noreferrer">↗ Abrir DeCS / MeSH (BVS)</a>
+            </div>
           </div>
         </div>
       </div>
@@ -979,31 +1061,37 @@
           <span class="tok" data-rule="paren">)</span>
           <span class="tok" data-rule="op">AND</span>
           <span class="tok" data-rule="paren">(</span>
-          <span class="tok">Therapy</span>
+          <span class="tok" data-rule="trunc">Therap*</span>
           <span class="tok" data-rule="op">OR</span>
-          <span class="tok">Treatment</span>
+          <span class="tok" data-rule="trunc">Treat*</span>
           <span class="tok" data-rule="paren">)</span>
           <span class="tok" data-rule="op">AND</span>
           <span class="tok" data-rule="quote">"Aged"</span>
         </div>
 
-        <div class="grid-3 anim d4">
+        <div class="grid-4 anim d4">
           <div class="card anatomy-card" data-target="paren">
-            <h3 style="color: var(--cyan); font-size: 1.1rem; margin-bottom: 8px;">( ) Aninhamento</h3>
-            <p style="font-size: 0.92rem; color: var(--text-muted); line-height: 1.55;">
-              Parênteses definem a ordem matemática de execução. O PubMed resolve o que está dentro primeiro, criando blocos lógicos independentes.
+            <h3 style="color: var(--cyan); font-size: 1.05rem; margin-bottom: 8px;">( ) Aninhamento</h3>
+            <p style="font-size: 0.88rem; color: var(--text-muted); line-height: 1.5;">
+              Parênteses definem a ordem matemática de execução. O PubMed resolve o que está dentro primeiro, criando blocos lógicos.
             </p>
           </div>
           <div class="card anatomy-card" data-target="op">
-            <h3 style="color: var(--amber); font-size: 1.1rem; margin-bottom: 8px;">AND / OR Maiúsculas</h3>
-            <p style="font-size: 0.92rem; color: var(--text-muted); line-height: 1.55;">
-              Operadores booleanos <strong>SEMPRE em maiúsculas</strong>. Caso contrário, o sistema os interpreta como palavras comuns do texto.
+            <h3 style="color: var(--amber); font-size: 1.05rem; margin-bottom: 8px;">AND / OR Maiúsculas</h3>
+            <p style="font-size: 0.88rem; color: var(--text-muted); line-height: 1.5;">
+              Operadores booleanos <strong>SEMPRE em maiúsculas</strong>. Caso contrário, o sistema os interpreta como palavras comuns.
             </p>
           </div>
           <div class="card anatomy-card" data-target="quote">
-            <h3 style="color: var(--emerald); font-size: 1.1rem; margin-bottom: 8px;">" " Busca Exata (Aspas)</h3>
-            <p style="font-size: 0.92rem; color: var(--text-muted); line-height: 1.55;">
-              Aspas forçam o PubMed a buscar o termo composto exatamente na ordem escrita, evitando a quebra das palavras.
+            <h3 style="color: var(--emerald); font-size: 1.05rem; margin-bottom: 8px;">" " Busca Exata</h3>
+            <p style="font-size: 0.88rem; color: var(--text-muted); line-height: 1.5;">
+              Aspas forçam a busca pelo termo composto exatamente na ordem escrita, evitando a quebra das palavras.
+            </p>
+          </div>
+          <div class="card anatomy-card" data-target="trunc">
+            <h3 style="color: var(--violet); font-size: 1.05rem; margin-bottom: 8px;">* Truncamento</h3>
+            <p style="font-size: 0.88rem; color: var(--text-muted); line-height: 1.5;">
+              Comum à maioria das bases (PubMed, BVS, Embase, CINAHL). Busca todas as variações da raiz: <span class="mono" style="color:#ddd6fe;">Therap*</span> (<em>Therapy, Therapies, Therapeutic</em>) ou <span class="mono" style="color:#ddd6fe;">Nurs*</span> (<em>Nurse, Nurses, Nursing</em>).
             </p>
           </div>
         </div>
@@ -1038,7 +1126,7 @@
             <div class="step-num" style="color: var(--amber); background: rgba(245,158,11,0.14); border-color: rgba(245,158,11,0.35);">3</div>
             <h3 style="font-size: 1.1rem; margin-bottom: 8px;">Sintaxe Categórica</h3>
             <p style="font-size: 0.92rem; color: var(--text-muted); line-height: 1.55;">
-              Segundo os guias da USP, não deixe margem para interpretações automáticas. Operadores em maiúsculas garantem controle absoluto.
+              Não deixe margem para interpretações automáticas do algoritmo. Operadores sempre em maiúsculas garantem controle absoluto sobre o motor de busca.
             </p>
             <div style="margin-top: 14px; display: flex; gap: 12px; font-family: var(--font-mono); font-weight: 700;">
               <span style="padding: 6px 12px; border-radius: 8px; background: rgba(244,63,94,0.15); color: var(--rose);">and ✗</span>
@@ -1083,6 +1171,7 @@
               <span class="chip emerald">Etiologia</span>
               <span class="chip emerald">Prevenção</span>
             </div>
+            <a class="link-pill emerald" href="https://pubmed.ncbi.nlm.nih.gov/clinical/" target="_blank" rel="noopener noreferrer">↗ Abrir PubMed Clinical Queries</a>
           </div>
         </div>
       </div>
@@ -1108,6 +1197,7 @@
               <span class="chip mono">MeSH Terms</span>
               <span class="chip mono">Publication Date</span>
             </div>
+            <a class="link-pill" href="https://pubmed.ncbi.nlm.nih.gov/advanced/" target="_blank" rel="noopener noreferrer">↗ Abrir Advanced Search Builder</a>
           </div>
 
           <div class="card">
@@ -1118,6 +1208,7 @@
               <li><span class="icon-good">✓</span> Gerencie coleções e bibliografias centralizadas</li>
               <li><span class="icon-good">✓</span> Acesse histórico completo de todas as buscas realizadas</li>
             </ul>
+            <a class="link-pill violet" href="https://www.ncbi.nlm.nih.gov/myncbi/" target="_blank" rel="noopener noreferrer">↗ Acessar My NCBI</a>
           </div>
         </div>
       </div>
@@ -1128,7 +1219,7 @@
       <div class="slide-inner">
         <span class="eyebrow violet anim d1">Nova Geração de Busca • IA Científica</span>
         <h2 class="anim d2"><span class="gradient-text">Consensus</span>: Evidência Científica em Segundos</h2>
-        <p class="subtitle anim d3">Motor de busca acadêmico alimentado por IA (<span class="mono" style="color: var(--cyan);">consensus.app</span>) que analisa mais de 200 milhões de artigos revisados por pares para responder perguntas clínicas diretamente.</p>
+        <p class="subtitle anim d3">Motor de busca acadêmico alimentado por IA (<a class="ext-link mono" href="https://consensus.app/" target="_blank" rel="noopener noreferrer">consensus.app ↗</a>) que analisa mais de 200 milhões de artigos revisados por pares para responder perguntas clínicas diretamente.</p>
 
         <div class="grid-2 anim d4" style="margin-top: 22px; align-items: stretch;">
           <div class="card" style="border-color: rgba(167, 139, 250, 0.35);">
@@ -1200,6 +1291,7 @@
               <li><span class="icon-good">✓</span> <strong>Matriz de extração:</strong> peça tabelas comparando <em>Autor, Ano, Amostra, Intervenção e Desfecho</em> entre todos os PDFs.</li>
               <li><span class="icon-good">✓</span> <strong>Audio Overview &amp; Guias:</strong> gere resumos estruturados, FAQs e podcasts de estudo para revisar evidências.</li>
             </ul>
+            <a class="link-pill emerald" href="https://notebooklm.google.com/" target="_blank" rel="noopener noreferrer">↗ Abrir Google NotebookLM</a>
           </div>
         </div>
       </div>
@@ -1222,19 +1314,24 @@
           </thead>
           <tbody>
             <tr>
-              <td>Dominar a infraestrutura e atualizações nativas do sistema</td>
-              <td style="color: var(--cyan); font-weight: 700;">NLM: PubMed User Guide &amp; Quick Tours</td>
-              <td>Documentação oficial em inglês, webinars e vídeos interativos</td>
+              <td>Dominar a infraestrutura e atualizações nativas do PubMed</td>
+              <td><a class="ext-link" style="font-weight: 700;" href="https://pubmed.ncbi.nlm.nih.gov/help/" target="_blank" rel="noopener noreferrer">NLM: PubMed User Guide ↗</a></td>
+              <td>Documentação oficial em inglês, tutoriais e guias técnicos</td>
             </tr>
             <tr>
-              <td>Aprender do zero com didática adaptada ao contexto brasileiro</td>
-              <td style="color: var(--emerald); font-weight: 700;">USP: Guia de Bolso PubMed</td>
-              <td>Manuais práticos da biblioteca ABCD focados em PICO e Booleanos</td>
+              <td>Traduzir termos PICO para descritores controlados em PT/EN/ES</td>
+              <td><a class="ext-link" style="color: var(--emerald); font-weight: 700;" href="https://decs.bvsalud.org/" target="_blank" rel="noopener noreferrer">BIREME / OPAS: DeCS / MeSH ↗</a></td>
+              <td>Vocabulário estruturado trilíngue integrado ao MeSH</td>
             </tr>
             <tr>
-              <td>Integrar o PubMed à pesquisa de saúde pública regional</td>
-              <td style="color: var(--violet); font-weight: 700;">BIREME / OPAS: Portal BVS</td>
-              <td>Cursos modulares de acesso à informação científica e DeCS</td>
+              <td>Pesquisar literatura latino-americana e de Enfermagem</td>
+              <td><a class="ext-link" style="color: var(--violet); font-weight: 700;" href="https://bvsalud.org/" target="_blank" rel="noopener noreferrer">Portal BVS (LILACS / BDENF) ↗</a> &amp; <a class="ext-link" style="color: var(--rose); font-weight: 700;" href="https://scielo.org/" target="_blank" rel="noopener noreferrer">SciELO ↗</a></td>
+              <td>Acesso aberto a periódicos regionais e cursos da BIREME</td>
+            </tr>
+            <tr>
+              <td>Acessar bases assinadas internacionais (Enfermagem e Saúde)</td>
+              <td><a class="ext-link" style="color: var(--amber); font-weight: 700;" href="https://www.periodicos.capes.gov.br/" target="_blank" rel="noopener noreferrer">Portal de Periódicos CAPES ↗</a></td>
+              <td>Acesso institucional (CAFe) a <a class="ext-link" href="https://www.ebsco.com/products/research-databases/cinahl-database" target="_blank" rel="noopener noreferrer">CINAHL</a>, <a class="ext-link" href="https://www.embase.com/" target="_blank" rel="noopener noreferrer">Embase</a>, <a class="ext-link" href="https://www.scopus.com/" target="_blank" rel="noopener noreferrer">Scopus</a> e <a class="ext-link" href="https://www.webofscience.com/" target="_blank" rel="noopener noreferrer">Web of Science</a></td>
             </tr>
           </tbody>
         </table>
@@ -1260,6 +1357,11 @@
           <p style="margin-top: 16px; font-size: 1.08rem; font-weight: 700; color: var(--cyan);">
             "A busca perfeita é, acima de tudo, ciência transparente."
           </p>
+          <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top: 16px;">
+            <a class="link-pill amber" href="https://training.cochrane.org/handbook" target="_blank" rel="noopener noreferrer">↗ Cochrane Handbook</a>
+            <a class="link-pill violet" href="https://www.cochranelibrary.com/" target="_blank" rel="noopener noreferrer">↗ Cochrane Library</a>
+            <a class="link-pill emerald" href="https://www.crd.york.ac.uk/prospero/" target="_blank" rel="noopener noreferrer">↗ Registro PROSPERO</a>
+          </div>
         </div>
       </div>
     </section>
@@ -1536,7 +1638,7 @@
 
     function highlightRule(rule) {
       tokens.forEach(t => {
-        t.classList.remove('hl-paren', 'hl-op', 'hl-quote');
+        t.classList.remove('hl-paren', 'hl-op', 'hl-quote', 'hl-trunc');
         if (rule && t.dataset.rule === rule) {
           t.classList.add('hl-' + rule);
         }
